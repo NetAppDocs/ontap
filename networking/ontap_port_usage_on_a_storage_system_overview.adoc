@@ -29,9 +29,21 @@ h|Protocol h|Port h|Purpose
 |All
 |Pinging the instance
 
+|ESP
+|N/A
+|IPsec encapsulating security payload
+
 |TCP
 |22
 |Secure shell access to the IP address of the cluster management LIF or a node management LIF
+
+|TCP
+|23
+|Telnet remote login (disabled by default)
+
+|TCP
+|53
+|Domain Name System (DNS)
 
 |TCP
 |80
@@ -41,13 +53,17 @@ h|Protocol h|Port h|Purpose
 |111
 |RPCBIND, remote procedure call for NFS
 
-|UDP
+|TCP/UDP
 |123
 |NTP, network time protocol
 
 |TCP
 |135
 |MSRPC, Microsoft remote procedure call
+
+|UDP
+|137
+|NetBIOS name service
 
 |TCP
 |139
@@ -65,13 +81,13 @@ h|Protocol h|Port h|Purpose
 |445
 |MS Active Domain Services, Microsoft SMB/CIFS over TCP with NetBIOS framing
 
+|UDP
+|500
+|IPsec, Internet Key Exchange (IKEv2) negotiation
+
 |TCP/UDP
 |635
 |NFS mount to interact with a remote file system as if it were local
-
-|TCP
-|749
-|Kerberos
 
 |UDP
 |953
@@ -101,13 +117,25 @@ h|Protocol h|Port h|Purpose
 |4049
 |NFS RPC Rquotad
 
+|TCP
+|4420
+|NVMe/TCP access through the NVMe/TCP data LIF
+
 |UDP
 |4444
-|KRB524, Kerberos 524
+|HA Hardware Assist
+
+|UDP
+|4500
+|IPsec, NAT traversal
 
 |UDP
 |5353
 |Multicast DNS
+
+|TCP
+|8009
+|NVMe/TCP Discovery
 
 |TCP
 |10000
@@ -125,7 +153,16 @@ h|Protocol h|Port h|Purpose
 |30000
 |Accepts NDMP secure control connections between the DMA and NDMP server over secure sockets (SSL/TLS). Security scanners can report a vulnerability on port 30000.
 
+|TCP
+|40001
+|CIFS witness, used by SMB continuously available (CA) shares
+
+|TCP
+|50000
+|TLS, transport layer security
 |===
+
+NOTE: If a firewall sits between clients and the SVM, it must allow ESP, UDP 500, and UDP 4500 both inbound and outbound for IPsec. 
 
 == Outbound traffic
 
@@ -158,7 +195,9 @@ h|Protocol h|Port h|Purpose
 
 If you need rigid rules for outbound traffic, you can use the following information to open only those ports that are required for outbound communication by ONTAP.
 
-==== Active Directory 
+==== Active Directory
+
+NOTE: ONTAP uses source ports 1024–65535 for these connections. Hosts on either side of the firewall can act as both client and server, so you might need to mirror these rules. 
 
 [cols="10,10,30,25,25"]
 |===
@@ -167,9 +206,15 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 
 |TCP
 |88
-|Node management LIF, data LIF (NFS, CIFS, iSCSI)
+|Node management LIF, data LIF (NFS, CIFS)
 |Active Directory forest
 |Kerberos V authentication
+
+|UDP
+|135
+|Node management LIF, data LIF (NFS, CIFS)
+|Domain controller
+|Microsoft remote procedure call (RPC)
 
 |UDP
 |137
@@ -207,23 +252,35 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 |Active Directory forest
 |Microsoft SMB/CIFS over TCP with NetBIOS framing
 
-|TCP
+|TCP/UDP
 |464
 |Node management LIF, data LIF (NFS, CIFS)
 |Active Directory forest
-|Change and set the Kerberos V password (SET_CHANGE)
+|Kerberos password change (kpasswd)
 
-|UDP
-|464
-|Node management LIF, Data LIF (NFS, CIFS)
+|TCP
+|636
+|Node management LIF, data LIF (NFS, CIFS)
 |Active Directory forest
-|Kerberos key administration
+|Secure LDAP (LDAPS). Only if LDAPS is enabled.
 
 |TCP
 |749
 |Node management LIF, Data LIF (NFS, CIFS)
 |Active Directory forest
 |Change and set the Kerberos V password (RPCSEC_GSS)
+
+|TCP
+|3268
+|Node management LIF, Data LIF (NFS, CIFS)
+|Domain controller
+|Microsoft Global Catalog
+
+|TCP
+|3269
+|Node management LIF, Data LIF (NFS, CIFS)
+|Domain controller
+|Microsoft Global Catalog over LDAP/SSL
 
 |===
 
@@ -249,7 +306,7 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 
 h|Protocol h|Port h|Source h|Destination h|Purpose
 
-|TCP/UDP
+|UDP
 |162
 |Node management LIF 
 |Monitor server
@@ -270,6 +327,11 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 |ONTAP intercluster LIFs
 |Management of intercluster communication sessions for SnapMirror
 
+|TCP
+|11105
+|Intercluster LIF
+|ONTAP intercluster LIFs
+|Bi-directional SnapMirror data transfer using intercluster LIFs
 |===
 
 ==== Other services 
@@ -285,7 +347,7 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 |Mail server
 |SMTP alerts, can be used for AutoSupport
 
-|UDP
+|TCP/UDP
 |53
 |Node management LIF and data LIF (NFS, CIFS)
 |DNS
@@ -323,6 +385,7 @@ h|Protocol h|Port h|Source h|Destination h|Purpose
 
 |===
 
+// 7-DEC-2026 ONTAPDOC-4375
 // 8-AUG-2025, ONTAPDOC-3008 
 // 27-MAR-2025 ONTAPDOC-2909
 // 5-FEB-2025 ONTAPDOC-1454
